@@ -1,8 +1,90 @@
 import { vi, beforeEach, describe, expect, it } from 'vitest';
 import TandoorService from '../integrations/tandoor/tandoorService.js';
+import { TandoorRecipeDetailSchema } from '../integrations/tandoor/tandoorSchemas.js';
+
 vi.mock('../config/logging', () => ({
   log: vi.fn(),
 }));
+
+describe('Tandoor recipe detail schema', () => {
+  it('accepts a complete recipe response and preserves step ingredient order', () => {
+    const result = TandoorRecipeDetailSchema.safeParse({
+      id: 1,
+      name: 'Generic Recipe',
+      source_url: null,
+      servings: 2,
+      servings_text: '2 servings',
+      nutrition: null,
+      properties: [],
+      food_properties: {
+        '1': {
+          id: 1,
+          name: 'Calories',
+          description: null,
+          unit: 'kcal',
+          order: 0,
+          food_values: {},
+          total_value: 600,
+          missing_value: false,
+        },
+      },
+      steps: [
+        {
+          id: 1,
+          ingredients: [
+            {
+              id: 1,
+              food: null,
+              unit: null,
+              amount: 1,
+              note: '',
+              order: 0,
+              is_header: false,
+              no_amount: false,
+              original_text: 'First ingredient',
+            },
+            {
+              id: 2,
+              food: null,
+              unit: null,
+              amount: 2,
+              note: '',
+              order: 1,
+              is_header: false,
+              no_amount: false,
+              original_text: 'Second ingredient',
+            },
+          ],
+        },
+        {
+          id: 2,
+          ingredients: [
+            {
+              id: 3,
+              food: null,
+              unit: null,
+              amount: 3,
+              note: '',
+              order: 0,
+              is_header: false,
+              no_amount: false,
+              original_text: 'Third ingredient',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+
+    expect(result.data.steps.map((step) => step.id)).toEqual([1, 2]);
+    expect(
+      result.data.steps[0].ingredients.map((ingredient) => ingredient.id)
+    ).toEqual([1, 2]);
+  });
+});
+
 describe('TandoorService.mapTandoorRecipeToSparkyFood', () => {
   const service = new TandoorService(
     'http://tandoor.example.com',
